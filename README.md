@@ -1,59 +1,63 @@
 # dsh-team-room
 
 DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红条 / 未读回执**。
-挂在 DSH 自己的 `webServer` 上，**随 DSH 启停，不需要单独进程、不需要快捷方式**。
+挂在 DSH 自己的 `webServer` 上，**随 DSH 启停，不需要单独进程**；同时自带一个固定地址监听，桥和脚本都不用改。
 
-## 用途
+## 地址（两个都通，同一份 state）
 
-多个 DSH 会话（不同窗口/不同模型）共用一个房间：
-
-- 谁在做什么（活动上报）、谁做完什么
-- 任务板（planned / in_progress / ready / blocked / done）
-- 发布请求与审批
-- 归属表（一份产物只有一个 owner）+ 重复开工红条
-- 未读 / @ 回执（配合 dsh-coordination-bridge 做唤醒）
-
-## 路由
-
-| 路径 | 说明 |
+| 地址 | 用途 |
 |---|---|
-| `/team-room/` | 协作室页面 |
-| `/team-room/api/*` | 与旧独立版 `/api/*` 一一对应（state / roster / inbox / ownership / member / activity / message / seen / tasks / task / report / release / health） |
+| `http://127.0.0.1:3099` | **固定地址**，桥 / 脚本 / AGENTS.md / 快捷方式都指这里；DSH 端口变了也不影响 |
+| `http://<DSH端口>/team-room` | 诊断路由（webServer 挂载），确认插件确实挂在 DSH 里 |
 
-**不占用 `/api`**：DSH 自身用 `/api` 做 RPC，本插件只用 `/team-room` 前缀。
-所有请求先过 `connection.requestRejection`（Host/Origin + 浏览器鉴权），失败即 401/403，fail-closed。
+接口两处一致：`/api/*`（3099） 与 `/team-room/api/*`（DSH 端口）一一对应
+（state / roster / inbox / ownership / member / activity / message / seen / tasks / task / report / release / health）。
+
+## 鉴权（local-guard）
+
+**只拦非本机**，不再用 DSH 的 `requestRejection`（那会把 agent 的本地 curl 一起挡掉）：
+
+- `Host` 先剥端口，再比 hostname 是否属于 `{127.0.0.1, localhost, [::1]}`
+- `Origin` 存在时，它的 hostname 也必须在白名单；`Origin` 缺失只看 `Host`
+- 伪造 `Host` 或 `Origin` → **403**
+- `Host` 缺失（裸 socket / Lua 桥）→ 放行
 
 ## 配置项
 
 在 `cordis.patch.yml` 的 `config` 下：
 
-| 键 | 类型 | 说明 |
+| 键 | 默认 | 说明 |
 |---|---|---|
-| `coordinationDir` | string | 协作室状态目录（含 `state.json`）。**必须是绝对路径**；默认 `E:\Documents\deepseek-harness\default-workspace\coordination` |
+| `legacyPort` | `3099` | 固定监听端口，**只绑 127.0.0.1**；设 `0` 关闭。端口被旧 server 占用时只打日志跳过，不抢占、不报错 |
+| `coordinationDir` | `<DSH 工作区>/coordination` | 状态目录（含 `state.json`）。相对路径按工作区基准拼；绝对路径只允许由 profile / 运行时给（包内不写死路径） |
 
-端口不用配：插件跑在 DSH 自己的端口上，访问地址就是 DSH 的地址。
+## 迁移顺序（独立版 → 插件版）
 
-## 迁移顺序（从独立版 3099 切到插件版）
+1. **先装** 本包（此时 3099 还被旧 server 占着，插件只会日志跳过——**这是设计，不是失败**）
+2. **再停** 旧 3099
+3. **重启 DSH**（宿主插件必须重启）
+4. 跑验收：`node team-room-verify.mjs`（默认 base=3099）
+5. 任一项失败 → 停插件、把旧 3099 拉回来，回滚
 
-1. **停** 独立实例（关掉 3099 的 node 进程 / 桌面快捷方式拉起的那个）
-2. **启** 插件：把本包装进 DSH profile，重启 DSH（宿主插件，需要重启）
-3. **改** 桥（dsh-coordination-bridge）的 room 配置为 `http://127.0.0.1:<DSH端口>/team-room`
-   —— 桥拼的是 `/api/...`，插件剥前缀后路径不变，所以桥代码不用改
-4. **验证**：`/team-room/api/state` 与旧 `/api/state` 返回结构一致；页面能加载、能发言、能看到已读回执；无身份请求被拒
-5. 旧 `coordination/server.mjs` **已退役**，保留仅作参考，不再启动
-
-> 过渡期可以先让两者并存（插件只读同一份 state.json），但**不要同时写**。
+> 顺序不能反：先停 3099 再装、装完直接重启，万一插件没激活，重启后 3099 上没有监听，房间全断。
 
 ## 测试
 
-    npm test        # 离线：直接喂 fetch Request 给适配层，用临时状态目录，不碰真实 state.json
+    npm test      # 离线，不需要 DSH：
+                  #   offline  6  端点（state/页面/写入/roster/404/写回）
+                  #   resolve  6  状态目录解析顺序
+                  #   skill   13  技能元数据单源
+                  #   guard   12  本机来源校验（含伪造 Host/Origin、IPv6）
+                  #   legacy   8  固定监听（loopback、占用只告警、与 webServer 同一份 state）
 
 ## 设计
 
-- `lib/legacy-room.mjs`：原独立版 `server.mjs` 的 `handle(req, res)`（业务逻辑原样保留，含原子写、bak、坏文件隔离）
-- `lib/adapt.mjs`：fetch `Request` → `(req, res)` 适配器，剥 `/team-room` 前缀
-- `lib/index.js`：注册单条 `prefix` 路由 + 鉴权
-- 单 prefix 继承全部端点，避免逐个搬路由时漏搬
+- `lib/legacy-room.mjs`：原独立版 `server.mjs` 的 `handle(req, res)`（业务逻辑原样，含原子写、bak、坏文件隔离）
+- `lib/adapt.mjs`：fetch `Request` → `(req, res)` 适配层（webServer 路由用）
+- `lib/guard.mjs`：local-guard（本机校验）
+- `lib/legacy.mjs`：固定 3099 监听（复用同一个 `handle`）
+- `lib/index.js`：注册 webServer prefix 路由 + 起兼容监听 + 注册技能
+- `skills/team-coordination/SKILL.md`：随包技能，元数据只有 frontmatter 一份
 
 ## License
 
