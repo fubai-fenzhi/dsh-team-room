@@ -1,0 +1,39 @@
+{
+  "name": "dsh-team-room",
+  "version": "0.1.0",
+  "description": "DSH 团队协作室：聊天 / 任务 / 发布请求 / 成员 / 归属与红条 / 未读回执，挂在 DSH 自己的 webServer 上，随 DSH 启停，无需独立进程。",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/offline.test.mjs && node test/resolve.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "coordination",
+    "team-room",
+    "collaboration",
+    "multi-agent",
+    "webServer"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fubai-fenzhi/dsh-team-room.git"
+  },
+  "homepage": "https://github.com/fubai-fenzhi/dsh-team-room#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
