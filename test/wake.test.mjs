@@ -77,7 +77,9 @@ await dryLoop.tickNow();
 const dryLog = readFileSync(join(dir, 'wake_dry.log'), 'utf8').trim().split('\n').map((x) => JSON.parse(x));
 check('默认干跑：不真叫', follows.length === 0 && dryLog.some((l) => l.event === 'wake_planned'),
   'events=' + dryLog.map((l) => l.event).join(','));
-check('干跑日志记录的是唤醒前状态', dryLog.every((l) => l.status !== 'running'), 'status=' + dryLog.map((l) => l.status).join(','));
+const dryPlanned = dryLog.filter((l) => l.event === 'wake_planned');
+check('干跑日志记录的是唤醒前状态', dryPlanned.length > 0 && dryPlanned.every((l) => l.status !== 'running'),
+  'planned=' + dryPlanned.map((l) => l.status).join(','));
 dryLoop.stop();
 
 const loop = startWakeLoop({ ctx, stateFile, logFile: join(dir, 'wake.log'), pollMs: 3600000, wakeEnabled: true });
@@ -91,7 +93,9 @@ const flat = JSON.stringify(msg || {});
 check('消息是 user message（role/content 数组）', msg && msg.role === 'user' && Array.isArray(msg.content),
   'role=' + (msg && msg.role) + ' content=' + (msg && Array.isArray(msg.content)));
 check('唤醒文案含消息内容', flat.includes('#2'), flat.slice(0, 80));
-check('running 的成员没被叫', !log1.some((l) => l.member === '青禾'));
+check('running 的成员没被叫（只留 skip 行）',
+  !log1.some((l) => l.event === 'wake' && l.member === '青禾') && log1.some((l) => l.event === 'wake_skipped' && l.member === '青禾'),
+  'events=' + log1.filter((l) => l.member === '青禾').map((l) => l.event).join(','));
 check('没绑定的 session 没被叫', !log1.some((l) => l.session === 'session-c'));
 
 await loop.tickNow();
@@ -157,7 +161,39 @@ await loopMany.tickNow();
 check('同一成员一分钟内只叫一次', wokeMany.length === 12, 'woke=' + wokeMany.length);
 loopMany.stop();
 
-// 7) 文案
+// 7) 缺口归因：每个没叫到的人都必须有 skip 行 + 原因
+const mixedState = {
+  ...state,
+  members: [
+    { name: '在跑', sessionId: 's-run' },
+    { name: '没加载', sessionId: 's-ghost' },
+    { name: '没绑定' },
+    { name: '可叫', sessionId: 's-idle' },
+  ],
+  messages: [{ id: 20, from: 'human', text: '@全体成员 集合', mentions: [], at: now }],
+  seen: { 在跑: 0, 没加载: 0, 没绑定: 0, 可叫: 0 },
+};
+const mixedFile = join(dir, 'state_mixed.json');
+writeFileSync(mixedFile, JSON.stringify(mixedState), 'utf8');
+const wokeMixed = [];
+const loopMixed = startWakeLoop({
+  ctx: { get: (k) => (k === 'agents' ? { list: () => [
+    { id: 's-run', status: 'running', followup: () => wokeMixed.push('run') },
+    { id: 's-idle', status: 'idle', followup: () => wokeMixed.push('idle') },
+  ] } : undefined) },
+  stateFile: mixedFile, logFile: join(dir, 'wake_mixed.log'), pollMs: 3600000, wakeEnabled: true,
+});
+await loopMixed.tickNow();
+const mixedLog = readFileSync(join(dir, 'wake_mixed.log'), 'utf8').trim().split('\n').map((x) => JSON.parse(x));
+const skips = mixedLog.filter((l) => l.event === 'wake_skipped').map((l) => l.member + ':' + l.reason);
+check('每个缺口都有 skip 行与原因', skips.length === 3, skips.join(', '));
+check('skip 原因覆盖 未绑定/未加载/运行中',
+  skips.includes('没绑定:not_bound') && skips.includes('没加载:no_agent') && skips.includes('在跑:status'),
+  skips.join(', '));
+check('可唤醒的那个被叫到', wokeMixed.length === 1 && wokeMixed[0] === 'idle', JSON.stringify(wokeMixed));
+loopMixed.stop();
+
+// 8) 文案
 const text = mentionText({ name: '拾遗' }, [state.messages[1]]);
 check('唤醒文案含 @ 内容与回话指引', text.includes('群里点名你了') && text.includes('/api/message') && text.includes('拾遗'));
 
