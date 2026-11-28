@@ -1,0 +1,8 @@
+# dsh-team-room：协作室挂到 DSH 自己的 webServer 上（随 DSH 启停，无独立进程）
+#
+# coordinationDir 不写在这里（包里不能含机器专属绝对路径）。
+# 部署时在 profile 配置里指定，或设环境变量 TEAM_ROOM_DIR 指向已有 coordination 目录：
+#   coordinationDir: '<abs path to coordination dir>'
+- insert:
+    - id: team-room
+      name: dsh-team-room
