@@ -31,6 +31,33 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红�
 | `legacyPort` | `3099` | 固定监听端口，**只绑 127.0.0.1**；设 `0` 关闭。端口被旧 server 占用时只打日志跳过，不抢占、不报错 |
 | `coordinationDir` | `<DSH 工作区>/coordination` | 状态目录（含 `state.json`）。相对路径按工作区基准拼；绝对路径只允许由 profile / 运行时给（包内不写死路径） |
 
+## 会话唤醒（0.2.0：原 coordination-bridge 已并入）
+
+房间现在自己叫醒会话，不再需要单独的桥插件：
+
+- \`ctx.effect\` 起 30 秒 tick（\`wakePollMs\` 可配），**直读同一份 state**，算 forMe，不再 HTTP 轮询房间；
+- 只叫**已绑定 sessionId** 的成员；\`idle\` / \`inactive\` / 空状态都算可唤醒，\`running\` 不叫；
+- 同一条消息只叫一次；每分钟最多 \`maxWakesPerMinute\`（默认 6）次；
+- 文件日志：\`<coordinationDir>/wake.log\`，每行 \`{at,event,member,session,messageIds,result}\`，事件含 \`wake\` / \`wake_failed\` / \`rate_limited\` / \`degraded_no_agents\`；
+- 拿不到 \`agents\` 服务 → **只做房间、只记一条日志，不崩**。
+
+> 关键：\`forMe\` 与房间 \`/api/inbox\` 用**同一份 \`normalize()\`**（房间会按正文重算 mentions）。
+> 这条是测试抓到的：早先直接信任存档里的 mentions 字段，和房间判得不一样。
+
+## 已知陷阱（0.1.2 的真实 bug，0.1.3 修好）
+
+**apply 阶段 \`ctx.workingDirectory\` 可能还没就绪**。若那时就算状态目录，会掉到 \`$DSH_HOME/coordination\` 兜底，
+于是插件读到一个空库、而现役 3099 读的是工作区那份 —— 停掉旧进程后房间就「看起来丢数据」了。
+
+0.1.3 的做法：
+
+- \`resolveDirDetailed()\` 返回 \`{ dir, confident, source }\`，**只有确定的结果才缓存**；
+- 解析发生在**首次请求**（\`ensureStateDir\`），那时工作区服务已就绪；
+- 不确定时先按暂定目录服务，并在下一次请求自动改判（日志会打 \`state -> ...（home-fallback，暂定）\` → \`（workspace）\`）；
+- 「知道工作区但没有 state.json」→ 就用 \`<工作区>/coordination\`（新建），**不跳 \`$DSH_HOME\`** 建第二份。
+
+判据：健康检查里 \`stateFile\` 应该指向工作区 \`coordination\`，且 \`counts\` 与现役 3099 一致。
+
 ## 迁移顺序（独立版 → 插件版）
 
 1. **先装** 本包（此时 3099 还被旧 server 占着，插件只会日志跳过——**这是设计，不是失败**）
