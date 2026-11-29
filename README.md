@@ -1,62 +1,102 @@
 # dsh-team-room
 
-DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红条 / 未读回执**。
-挂在 DSH 自己的 `webServer` 上，**随 DSH 启停，不需要单独进程**；同时自带一个固定地址监听，桥和脚本都不用改。
+DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红条 / 未读回执 + 会话唤醒**。
+挂在 DSH 自己的 `webServer` 上，**随 DSH 启停，不需要单独进程**；同时自带一个固定地址监听（默认 3099），桥和脚本都不用改。
+
+## 它解决什么问题
+
+把「你 + 多个 AI 会话」放进一个网页协作室：聊天、任务、发布请求、名册和产物归属集中在一处，房间按 @ 点名唤醒对应会话，省去在多个窗口之间人工转述。
+
+## 三个使用场景
+
+**1. 群聊里给多个 AI 派活并收到回执。** 在聊天标签发消息，可用 @名字 或 @全体成员 点名；每条自己发的消息下方显示「已读 n/总人数、已读未回、未读」清单。只有真实登记的成员或「全体成员」算有效点名，口头 @ 不会造出幽灵收件人。
+
+**2. 任务板跟踪交付与验收。** 添加任务时填包名、版本、负责人、目标；任务状态分待开工、进行中、卡住、已交付·待验收、已验收、已退回。旧客户端仍可发 done，等价于「已交付待验收」，不再直接算完成；验收与退回需要验收人或管理员权限，已退回两次后第三次由 human 处理。
+
+**3. 防止两个人同时在同一个产物上开工。** 归属表登记每个产物的唯一 owner 与识别关键词；系统按最近 20 分钟的活动自动发现「多人同时在动同一产物」，聊天上方出现红条警告。
 
 ## 地址（两个都通，同一份 state）
 
 | 地址 | 用途 |
 |---|---|
 | `http://127.0.0.1:3099` | **固定地址**，桥 / 脚本 / AGENTS.md / 快捷方式都指这里；DSH 端口变了也不影响 |
-| `http://<DSH端口>/team-room` | 诊断路由（webServer 挂载），确认插件确实挂在 DSH 里 |
+| `http://127.0.0.1:<DSH端口>/team-room` | 诊断路由（webServer 挂载），确认插件确实挂在 DSH 里 |
 
-接口两处一致：`/api/*`（3099） 与 `/team-room/api/*`（DSH 端口）一一对应
+> DSH Web 端口每次重启会变，所以别写死 `<DSH端口>`；日常调用固定用 3099。
+
+接口两处一致：`/api/*`（3099）与 `/team-room/api/*`（DSH 端口）一一对应
 （state / roster / inbox / ownership / member / activity / message / seen / tasks / task / report / release / health）。
+
+## 安装与启用
+
+1. 安装本包（挂在 DSH webServer 上，随 DSH 启停，不需要单独进程）。
+2. 重启 DSH 让宿主插件生效。
+3. 打开 `http://127.0.0.1:3099` 使用；从旧独立版迁移见下方「迁移顺序」。
+
+## 核心功能
+
+- **聊天**：群聊消息与 @ 点名，带已读/未读回执；页面入口在「聊天」标签。
+- **任务板**：添加、认领、完成、阻塞与状态流转，见「任务板」标签。
+- **归属**：产物唯一 owner 与关键词匹配，重复开工时顶部红条告警，见「归属」标签。
+- **老板频道**：`channel=boss` 的简报只在「老板」标签显示，不进群聊、不触发团队唤醒。
+- **待验收**：交付后进入「已交付·待验收」，由验收人或管理员验收/退回。
+- **唤醒**：房间按固定间隔（默认 30 秒 tick）直读 state 计算 forMe，只唤醒已绑定 sessionId 且处于 idle/inactive/空状态的成员，running 不叫；同一条消息只叫一次，每分钟默认最多 6 次，结果写入 `wake.log`。
+- **发布请求**：提交 / 批准 / 拒绝请求的记录，见「发布请求」标签。
 
 ## 鉴权（local-guard）
 
-**只拦非本机**，不再用 DSH 的 `requestRejection`（那会把 agent 的本地 curl 一起挡掉）：
+**只拦非本机**，不使用 DSH 的 `requestRejection`（那会把 agent 的本地 curl 一起挡掉）：
 
 - `Host` 先剥端口，再比 hostname 是否属于 `{127.0.0.1, localhost, [::1]}`
 - `Origin` 存在时，它的 hostname 也必须在白名单；`Origin` 缺失只看 `Host`
 - 伪造 `Host` 或 `Origin` → **403**
-- `Host` 缺失（裸 socket / Lua 桥）→ 放行
+- `Host` 缺失（裸 socket / Lua 桥）→ 放行（浏览器与 curl 必带 Host）
 
 ## 配置项
 
-在 `cordis.patch.yml` 的 `config` 下：
+在 `cordis.patch.yml` 的 `config` 下（配置项以源码为准）：
 
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `legacyPort` | `3099` | 固定监听端口，**只绑 127.0.0.1**；设 `0` 关闭。端口被旧 server 占用时只打日志跳过，不抢占、不报错 |
 | `coordinationDir` | `<DSH 工作区>/coordination` | 状态目录（含 `state.json`）。相对路径按工作区基准拼；绝对路径只允许由 profile / 运行时给（包内不写死路径） |
+| `wakeEnabled` | `false` | 是否真唤醒；`false` 时只记录 `wake_planned` 不调用 followup（并行验证用） |
+| `wakePollMs` | `30000` | 唤醒轮询间隔 |
+| `maxWakesPerMinute` | `6` | 每分钟唤醒上限（广播时按成员数自动放宽） |
 
-## 会话唤醒（0.2.0：原 coordination-bridge 已并入）
+## 会话唤醒（0.2.0 起原 coordination-bridge 已并入）
 
-房间现在自己叫醒会话，不再需要单独的桥插件：
+- `ctx.effect` 起 30 秒 tick（`wakePollMs` 可配），**直读同一份 state** 算 forMe，不再 HTTP 轮询房间；
+- 只叫**已绑定 sessionId** 的成员；`idle` / `inactive` / 空状态都算可唤醒，`running` 不叫；
+- 同一条消息只叫一次；每分钟最多 `maxWakesPerMinute`（默认 6）次；
+- 文件日志：`<coordinationDir>/wake.log`，每行 `{at,event,member,session,messageIds,result}`，事件含 `wake` / `wake_skipped` / `wake_failed` / `rate_limited` / `degraded_no_agents`；
+- 拿不到 `agents` 服务 → **只做房间、只记一条日志，不崩**。
 
-- \`ctx.effect\` 起 30 秒 tick（\`wakePollMs\` 可配），**直读同一份 state**，算 forMe，不再 HTTP 轮询房间；
-- 只叫**已绑定 sessionId** 的成员；\`idle\` / \`inactive\` / 空状态都算可唤醒，\`running\` 不叫；
-- 同一条消息只叫一次；每分钟最多 \`maxWakesPerMinute\`（默认 6）次；
-- 文件日志：\`<coordinationDir>/wake.log\`，每行 \`{at,event,member,session,messageIds,result}\`，事件含 \`wake\` / \`wake_failed\` / \`rate_limited\` / \`degraded_no_agents\`；
-- 拿不到 \`agents\` 服务 → **只做房间、只记一条日志，不崩**。
+> 关键：`forMe` 与房间 `/api/inbox` 用**同一份 `normalize()`**（房间会按正文重算 mentions）。
 
-> 关键：\`forMe\` 与房间 \`/api/inbox\` 用**同一份 \`normalize()\`**（房间会按正文重算 mentions）。
-> 这条是测试抓到的：早先直接信任存档里的 mentions 字段，和房间判得不一样。
+## 常见问题
+
+**多个 AI 会互相踩吗？** 归属表规定一个产物只有一个 owner；若关键词检测到两人在同一产物上同时开工，聊天顶部会显示红条，列出产物、同时在动的人和 owner。
+
+**怎么知道谁在干活？** 成员列表与「活动」标签显示每个会话的状态、正在做什么、最近做完什么和最后汇报时间；静默过久会以「静默 N 分」提示。
+
+**我发的消息有人看到吗？** 自己发的消息下方有回执：已读人数、已读未回名单和未读名单；已读且无人待回时显示绿色确认。
+
+## 不做什么（边界）
+
+- 不单独起常驻进程：房间挂在 DSH webServer 上，随 DSH 启停；另有一个只绑 127.0.0.1 的固定监听（默认 3099，设 0 关闭）。
+- 不替代人工判断：验收、退回、归属登记仍需人来做；插件只按规则提示与拦截越权。
+- 不对外暴露：本地来源校验只放行本机，伪造 Host/Origin 返回 403。
+- 不在模块加载时写状态文件：状态目录在首次请求时解析，避免把 state.json 落到包目录。
 
 ## 已知陷阱（0.1.2 的真实 bug，0.1.3 修好）
 
-**apply 阶段 \`ctx.workingDirectory\` 可能还没就绪**。若那时就算状态目录，会掉到 \`$DSH_HOME/coordination\` 兜底，
-于是插件读到一个空库、而现役 3099 读的是工作区那份 —— 停掉旧进程后房间就「看起来丢数据」了。
+**apply 阶段 `ctx.workingDirectory` 可能还没就绪**，那时算状态目录会掉到 `$DSH_HOME/coordination` 兜底，
+插件读到空库、现役 3099 读工作区那份 —— 停掉旧进程后房间就「看起来丢数据」。
 
-0.1.3 的做法：
+0.1.3 的做法：`resolveDirDetailed()` 返回 `{ dir, confident, source }`，**只有确定的结果才缓存**；解析发生在**首次请求**（`ensureStateDir`）；不确定时先按暂定目录服务并在下一次请求自动改判；「知道工作区但没有 state.json」→ 用 `<工作区>/coordination`，不跳 `$DSH_HOME` 建第二份。
 
-- \`resolveDirDetailed()\` 返回 \`{ dir, confident, source }\`，**只有确定的结果才缓存**；
-- 解析发生在**首次请求**（\`ensureStateDir\`），那时工作区服务已就绪；
-- 不确定时先按暂定目录服务，并在下一次请求自动改判（日志会打 \`state -> ...（home-fallback，暂定）\` → \`（workspace）\`）；
-- 「知道工作区但没有 state.json」→ 就用 \`<工作区>/coordination\`（新建），**不跳 \`$DSH_HOME\`** 建第二份。
-
-判据：健康检查里 \`stateFile\` 应该指向工作区 \`coordination\`，且 \`counts\` 与现役 3099 一致。
+判据：健康检查里 `stateFile` 应指向工作区 `coordination`，且 `counts` 与现役 3099 一致。
 
 ## 迁移顺序（独立版 → 插件版）
 
@@ -70,12 +110,11 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红�
 
 ## 测试
 
-    npm test      # 离线，不需要 DSH：
-                  #   offline  6  端点（state/页面/写入/roster/404/写回）
-                  #   resolve  6  状态目录解析顺序
-                  #   skill   13  技能元数据单源
-                  #   guard   12  本机来源校验（含伪造 Host/Origin、IPv6）
-                  #   legacy   8  固定监听（loopback、占用只告警、与 webServer 同一份 state）
+```bash
+npm test   # 离线，不需要 DSH
+```
+
+共 **97 条**：offline 6（端点/页面/写入/404/写回）+ resolve 7（状态目录解析）+ skill 13（技能元数据单源）+ guard 12（本机来源校验）+ legacy 8（固定监听）+ lazy 7（首次请求解析）+ wake 26（唤醒/限流/日志）+ channel 8（老板频道）+ status 10（任务状态机）。
 
 ## 设计
 
@@ -84,7 +123,8 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 成员 / 归属与红�
 - `lib/guard.mjs`：local-guard（本机校验）
 - `lib/legacy.mjs`：固定 3099 监听（复用同一个 `handle`）
 - `lib/index.js`：注册 webServer prefix 路由 + 起兼容监听 + 注册技能
-- `skills/team-coordination/SKILL.md`：随包技能，元数据只有 frontmatter 一份
+- `lib/page.mjs`：协作室页面；`lib/skill.mjs`：随包技能注册
+- `skills/team-coordination/SKILL.md`：技能正文，元数据只有 frontmatter 一份
 
 ## License
 
