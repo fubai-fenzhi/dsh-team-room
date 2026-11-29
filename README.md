@@ -126,6 +126,20 @@ npm test   # 离线，不需要 DSH
 - `lib/page.mjs`：协作室页面；`lib/skill.mjs`：随包技能注册
 - `skills/team-coordination/SKILL.md`：技能正文，元数据只有 frontmatter 一份
 
+## 卸载与数据清理
+
+**卸载插件不会删除数据**。要彻底清掉，先备份，再手动删除状态目录下的这些文件：
+
+| 文件 | 内容 |
+|---|---|
+| `state.json` | 消息、任务、发布请求、成员、活动、归属等全部状态 |
+| `state.bak.json` | 上一次写入的备份 |
+| `ownership.json` | 产物归属表 |
+| `wake.log` | 唤醒日志（含成员名与 sessionId） |
+| `state.corrupt-*.json` | 坏文件隔离副本（如有） |
+
+状态目录默认是 `<DSH 工作区>/coordination`（可用 `coordinationDir` 配置覆盖）。这些文件含成员名、消息正文与会话 id，属于本地隐私数据；不做清理就交给别人时请注意。
+
 ## License
 
 MIT
