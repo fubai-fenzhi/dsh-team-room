@@ -1,0 +1,6 @@
+*.bak*
+*.bak
+.harness*
+harness-*
+*.tmp
+*.log
