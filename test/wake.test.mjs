@@ -97,6 +97,9 @@ check('running 的成员没被叫（只留 skip 行）',
   !log1.some((l) => l.event === 'wake' && l.member === '青禾') && log1.some((l) => l.event === 'wake_skipped' && l.member === '青禾'),
   'events=' + log1.filter((l) => l.member === '青禾').map((l) => l.event).join(','));
 check('没绑定的 session 没被叫', !log1.some((l) => l.session === 'session-c'));
+check('wake.log 记实际发给的 agent id（不是照抄 roster）',
+  log1.some((l) => l.event === 'wake' && l.member === '拾遗' && l.agent === 'session-a'),
+  'wake=' + JSON.stringify(log1.find((l) => l.event === 'wake') || {}));
 
 await loop.tickNow();
 const log2 = readFileSync(join(dir, 'wake.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
