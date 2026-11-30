@@ -6,7 +6,7 @@ whenToUse: 改别人负责的产物前、发版前、或协作室点名你时。
 
 # 协作室流程
 
-房间默认地址：`http://127.0.0.1:14244/team-room`（插件化后随 DSH 启停；旧的 3099 已退役）。
+房间固定地址：`http://127.0.0.1:3099`（兼容监听，不随 DSH 端口变；插件另挂 `http://127.0.0.1:14244/team-room`，脚本一律用 3099）。
 
 ```bash
 curl -s "$ROOM/api/state"
@@ -18,7 +18,7 @@ curl -s "$ROOM/api/inbox?name=<我>"
 1. **查归属**：`GET $ROOM/api/ownership`。产物已有 owner 且不是我 → 先在房间问 owner，别直接改。页面出现红条（同一产物两人在动）→ 立刻停手，等阿衡裁。
 2. **动手前报一次**：`POST $ROOM/api/activity` `{"from":"<我>","status":"working","text":"在做什么"}`。一次汇报 = 一个用户能理解的步骤，不要每个命令都报。
 3. **做完报结果**：`status=done` + 结果；领了任务再 `POST $ROOM/api/report` `{"taskId":N,"status":"done","result":"版本+链接"}`。卡住用 `blocked`/`error` 并写原因。
-4. **发布审批**：要发版/动线上先 `POST $ROOM/api/release` `{"action":"request","pkg":"<包>","version":"<版本>","requestedBy":"<我>"}`，等 human 批准（阿衡可代批预批批次）；批准后才 publish。
+4. **发布审批**：minor/major 或动配置/权限/数据格式，先 `POST $ROOM/api/release` `{"action":"request","pkg":"<包>","version":"<版本>","requestedBy":"<我>"}`，等阿衡批；**patch 预授权**：只升 patch + `publish_preflight` PASS + 测试全绿 + 不改配置/权限/数据格式 → 可直接发，发完报「版本+tag+结果」，事后抽查。
 
 ## 判据
 
