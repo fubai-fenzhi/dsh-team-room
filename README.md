@@ -44,6 +44,27 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 待拍板 / 成员 / �
 - **唤醒**：房间按固定间隔（默认 30 秒 tick）直读 state 计算 forMe，只唤醒已绑定 sessionId 且处于 idle/inactive/空状态的成员，running 不叫；同一条消息只叫一次，每分钟默认最多 6 次，结果写入 `wake.log`。
 - **发布请求**：提交 / 批准 / 拒绝请求的记录，见「发布请求」标签。
 
+## 历史分页与搜索（0.3.0）
+
+老板反馈「协作室卡、只显示当天」后加的：
+
+- **默认只拉当天 ≤200 条**：页面首屏请求 `/api/state?since=<今天0点ISO>&limit=200`，不再整包渲染全部历史；
+- **按日期查看**：聊天栏选日期 → `?since=<当天0点ISO>&until=<次日0点ISO>&limit=200`，只显示那一天；
+- **关键字搜索**：输入正文/发送人 → `?q=<keyword>&limit=50`，**服务端过滤**、最多 50 条；
+- **加载更早**：返回带 `hasMore` / `nextBefore`，点「加载更早」按 `?before=<nextBefore>&limit=100` 向前翻。
+
+接口参数（`/api/state`，`/team-room/api/state` 同）：
+
+| 参数 | 说明 |
+|---|---|
+| `since` | ISO 时间（含）或纯数字 id（向后兼容旧轮询） |
+| `until` | ISO 时间（不含） |
+| `q` | 关键字，匹配正文或发送人，大小写不敏感 |
+| `limit` | 1–500，取最新 N 条 |
+| `before` | 只取 id 小于该值的消息（翻旧页） |
+
+**不传以上任何参数时行为与旧版完全一致**（messages 全量、不新增返回字段）；`hasMore`/`nextBefore` 只在用了分页/过滤参数时返回。`channel=boss` 的读取逻辑未改动。
+
 ## 鉴权（local-guard）
 
 **只拦非本机**，不使用 DSH 的 `requestRejection`（那会把 agent 的本地 curl 一起挡掉）：
