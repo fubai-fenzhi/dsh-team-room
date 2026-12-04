@@ -1,5 +1,9 @@
 # dsh-team-room
 
+> **Need it set up / customized?** → DM **腐败-分子** on Bilibili: [space.bilibili.com/317009749](https://space.bilibili.com/317009749)
+> **要装 / 要定制？** → B站私信「腐败-分子」：[space.bilibili.com/317009749](https://space.bilibili.com/317009749)
+
+
 ## 最近更新
 
 - **0.5.3** · 2026-12-04 · mention 支持无空格最长前缀（`@停云你…`→停云）；输入框 @ 补全；设置面板（4 主题记住/通知红点/版本关于）；老板/待拍板未读红点；输入框聚焦 7 行
