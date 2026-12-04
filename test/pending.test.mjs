@@ -49,7 +49,7 @@ check('/api/state 带 pending', j.pending && Array.isArray(j.pending.items) && j
 
 const pageRes = await handleFetch(new Request('http://127.0.0.1:19399/team-room/'));
 const html = await pageRes.text();
-check('页面含待拍板页签与容器', html.includes('data-tab="pending"') && html.includes('pendingList') && html.includes('暂无待拍板'), 'bytes=' + html.length);
+check('页面含待拍板入口与容器', html.includes('data-dtab="pending"') && html.includes('pendingList') && html.includes('data-reply'), 'bytes=' + html.length);
 check('页面回复走 channel=boss', html.includes('replyPending') && html.includes("channel: 'boss'"), '');
 
 // 回复按钮实际调用的就是下面这条：POST /api/message + channel=boss
