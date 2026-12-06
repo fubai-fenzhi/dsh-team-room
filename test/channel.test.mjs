@@ -18,6 +18,8 @@ writeFileSync(stateFile, JSON.stringify({
   members: [{ name: '拾遗', sessionId: 's1' }, { name: '阿衡', sessionId: 's2' }],
   seen: {}, nextId: 1,
 }), 'utf8');
+writeFileSync(join(dir, 'room-tokens.json'), JSON.stringify({ guest: 'gggggggggggggggggggggggggggggggg', internal: 'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii', admin: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }), 'utf8');
+const INTERNAL = 'i'.repeat(32);
 configure({ dir });
 
 async function call(method, url, body) {
@@ -25,7 +27,7 @@ async function call(method, url, body) {
   let done;
   const finished = new Promise((r) => { done = r; });
   const req = {
-    method, url, headers: {},
+    method, url, headers: { 'x-room-token': INTERNAL },
     async *[Symbol.asyncIterator]() { if (body) yield Buffer.from(JSON.stringify(body)); },
   };
   const res = {
