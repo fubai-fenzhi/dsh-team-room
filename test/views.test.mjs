@@ -20,6 +20,8 @@ writeFileSync(join(dir, 'state.json'), JSON.stringify({
 import { mkdirSync } from 'node:fs';
 mkdirSync(join(dir, '..', 'coordination'), { recursive: true });
 writeFileSync(join(dir, '..', 'coordination', 'INDEX.md'), '# index\n', 'utf8');
+writeFileSync(join(dir, 'room-tokens.json'), JSON.stringify({ guest: 'gggggggggggggggggggggggggggggggg', internal: 'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii', admin: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }), 'utf8');
+const INTERNAL = 'i'.repeat(32);
 configure({ dir });
 
 const BASE = 'http://127.0.0.1:19391';
@@ -41,7 +43,7 @@ res = await handleFetch(new Request(BASE + '/team-room/classic'));
 const classic = await res.text();
 check('/classic 保留旧聊天页', res.status === 200 && classic.includes('聊天') && classic.length > 1000, 'bytes=' + classic.length);
 
-res = await handleFetch(new Request(BASE + '/team-room/api/views-data?limit=500'));
+res = await handleFetch(new Request(BASE + '/team-room/api/views-data?limit=500', { headers: { 'x-room-token': INTERNAL } }));
 const data = await res.json();
 check('views-data 200 + messages', res.status === 200 && Array.isArray(data.messages) && data.messages.length === 2, 'n=' + data.messages?.length);
 const first = data.messages.find((m) => m.id === 1);
