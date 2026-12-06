@@ -32,6 +32,8 @@ writeFileSync(join(dir, 'PENDING-DECISIONS.md'), `# 待拍板
 
 - P-002 已完成
 `, 'utf8');
+writeFileSync(join(dir, 'room-tokens.json'), JSON.stringify({ guest: 'gggggggggggggggggggggggggggggggg', internal: 'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii', admin: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }), 'utf8');
+const INTERNAL = 'i'.repeat(32);
 configure({ dir });
 
 const results = [];
@@ -54,12 +56,12 @@ check('页面回复走 channel=boss', html.includes('replyPending') && html.incl
 
 // 回复按钮实际调用的就是下面这条：POST /api/message + channel=boss
 const reply = await handleFetch(new Request('http://127.0.0.1:19399/team-room/api/message', {
-  method: 'POST', headers: { 'content-type': 'application/json' },
+  method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': INTERNAL },
   body: JSON.stringify({ from: 'human', channel: 'boss', text: 'P-004 已阅' }),
 }));
 const rj = await reply.json();
 check('回复 -> 200 且 channel=boss', reply.status === 200 && rj.channel === 'boss', JSON.stringify(rj));
-const after = await (await handleFetch(new Request('http://127.0.0.1:19399/team-room/api/state'))).json();
+const after = await (await handleFetch(new Request('http://127.0.0.1:19399/team-room/api/state', { headers: { 'x-room-token': INTERNAL } }))).json();
 check('boss 消息已落盘', after.messages.some((m) => m.channel === 'boss' && m.text === 'P-004 已阅'), 'messages=' + after.messages.length);
 
 // 文件改后再请求 /api/state，应看到新清单（5 条），证明「刷新能看到」
