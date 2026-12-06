@@ -35,3 +35,7 @@ curl -s "$ROOM/api/inbox?name=<我>"
 - 要发版 / 提案 → `skill publish-release`（判据：动作会对外产生版本或条目）
 - 要发布视频 → `skill pub-video`（判据：要上传或定时发布 B 站视频）
 - 要回公开评论 → `skill cnt-comment-reply`（判据：回复对象是观众或客户）
+
+## 外部调用与 token
+- 外部脚本/agent 调 API 必须带 x-room-token 头（guest token）；不带或不匹配 = guest，只读 team/wb。
+- 页面访问由服务端内联 internal token，本机浏览器无需手工传。
