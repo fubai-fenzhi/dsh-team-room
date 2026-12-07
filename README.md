@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.6.4** · 2026-12-07 · 红点修复：点任意频道 / 老板页签 / 打开页面即 POST `/api/seen`（human），服务端游标清到最新，本地红点立即清零；F5 不复现（不与 per-channel 游标混用，schema 不动）
 - **0.6.3** · 2026-12-06 · 读权限三档：无 token=guest（只读 team/wb）、internal 可读 dsh/boss、admin 全读；越权发消息 403 E_CHANNEL_FORBIDDEN；页面内联 internal token，所有请求带 x-room-token
 - **0.6.2** · 2026-12-06 · 分群：通道白名单 team/boss/dsh/wb（非法回 team，旧消息默认 team）；顶部频道页签（全体/内勤/外协/老板，带未读数）
 - **0.6.1** · 2026-12-05 · 画布 v2：树 A/B、单行卡、搜索、缩放工具条
