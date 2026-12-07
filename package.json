@@ -1,6 +1,6 @@
 {
   "name": "dsh-team-room",
-  "version": "0.6.4",
+  "version": "0.7.1",
   "description": "DSH 团队协作室：聊天 / 任务 / 发布请求 / 成员 / 归属与红条 / 未读回执 + 会话唤醒（已并入原 coordination-bridge），挂在 DSH 自己的 webServer 上，随 DSH 启停。",
   "type": "module",
   "main": "./lib/index.js",
@@ -17,7 +17,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node test/offline.test.mjs && node test/member.test.mjs && node test/route.test.mjs && node test/pending.test.mjs && node test/resolve.test.mjs && node test/lazy.test.mjs && node test/skill.test.mjs && node test/guard.test.mjs && node test/legacy.test.mjs && node test/wake.test.mjs && node test/channel.test.mjs && node test/status.test.mjs && node test/query.test.mjs && node test/kind.test.mjs && node test/views.test.mjs && node test/channels.test.mjs && node test/auth.test.mjs && node test/seen.test.mjs"
+    "test": "node test/offline.test.mjs && node test/member.test.mjs && node test/route.test.mjs && node test/pending.test.mjs && node test/resolve.test.mjs && node test/lazy.test.mjs && node test/skill.test.mjs && node test/guard.test.mjs && node test/legacy.test.mjs && node test/wake.test.mjs && node test/channel.test.mjs && node test/status.test.mjs && node test/query.test.mjs && node test/kind.test.mjs && node test/views.test.mjs && node test/channels.test.mjs && node test/auth.test.mjs && node test/seen.test.mjs && node test/layout-qq.test.mjs && node test/task-filter.test.mjs"
   },
   "keywords": [
     "dsh",
