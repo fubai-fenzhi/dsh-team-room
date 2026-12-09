@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.9.0** · 2026-12-09 · 发布与版本对比融合：发布页按包折叠（默认收起）→ 展开见版本列表（changes/状态/时间/发布人）→ 点版本看详情（changes + ledger 证据 + 台账 P 号）；新增 `GET /api/release-history?pkg=`（读 `coordination/release-history.json` + 台账/房间三源合并，缺失标「无记录」）；`POST /api/release` 接受 `changes`；版本对比卡可跳到对应包历史；API 不通回退原平铺列表
 - **0.8.3** · 2026-12-09 · 版本对比数据化（D-068）：页面「版本对比」从 `/api/versions` 懒加载 `coordination/version-comparisons.json`（6 条决策），文件缺失/损坏回退内置 3 条旧样例；新增只读 `GET /api/versions`（`?format=html` 供自检），不再按消息 task 过滤、不再写死 3 条
 - **0.8.2** · 2026-12-09 · 待拍板「现状 / 要你定 / 影响」三段（解析器认「要你定」）；主输入框与回复框草稿 localStorage 保存、刷新恢复、发送才清；抽屉重绘时若正在回复框打字则跳过（不抢焦点）；设置页版本读 `APP_VERSION`
 - **0.8.1** · 2026-12-09 · 修「待拍板」页签渲染崩溃：`renderDrawer` 里 `pending` 的第二元素没包数组，`rows.join` 抛 `TypeError`，抽屉空白（阿衡 #3825 复现）
