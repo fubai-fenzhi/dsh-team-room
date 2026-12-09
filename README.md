@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.9.3** · 2026-12-09 · 布局修复：`.center` / `section.view` 补 `min-height:0`，flex 子项不再被消息撑破，输入框固定在视口内、`#view` 正常滚动（730×772 / 1440×900 两档实测+DOW 断言）；新增 `layout-composer` 测试
 - **0.9.2** · 2026-12-09 · 单写保护：`room.lock` 原子占锁，一个状态目录只允许一个写实例；第二实例自动只读（写请求 503 `E_READONLY`，页面顶部黄色告警条，读接口照常）；`state.json`/`ownership.json` 改唯一临时名 + fsync + rename 原子写；持锁进程崩溃后按 pid 探活回收死锁（实测 kill 后可立刻重获写锁），wake loop 在只读实例跳过
 - **0.9.1** · 2026-12-09 · 修「加载更早」点不动：拉到存档后自动切 `range='all'`（下拉同步「全部」），不再被「今天」过滤挡掉；时间线重建保留 `scrollTop` 锚点（不跳顶、轮询不拽走）；连点去重、`hasMoreArchive=false` 显示「没有更多了」
 - **0.9.0** · 2026-12-09 · 发布与版本对比融合：发布页按包折叠（默认收起）→ 展开见版本列表（changes/状态/时间/发布人）→ 点版本看详情（changes + ledger 证据 + 台账 P 号）；新增 `GET /api/release-history?pkg=`（读 `coordination/release-history.json` + 台账/房间三源合并，缺失标「无记录」）；`POST /api/release` 接受 `changes`；版本对比卡可跳到对应包历史；API 不通回退原平铺列表
