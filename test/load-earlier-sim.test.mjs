@@ -15,12 +15,15 @@ const page = renderHomePage({ token: 'test-token' });
 const parts = page.split('<script>');
 const code = parts[parts.length - 1].split('</script>')[0];
 
-const TODAY = '2026-12-09';
+const pad = (value) => String(value).padStart(2, '0');
+const localDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const TODAY = localDate(new Date());
+const YESTERDAY = localDate(new Date(Date.now() - 86400000));
 const todayMessages = Array.from({ length: 8 }, (_, index) => ({
   id: 300 + index, from: '听澜', at: TODAY + 'T12:0' + index + ':00+08:00', channel: 'team', text: 'TODAY-' + (300 + index), mentions: [],
 }));
 const olderMessages = Array.from({ length: 50 }, (_, index) => ({
-  id: 100 + index, from: '阿衡', at: '2026-12-08T10:00:00+08:00', channel: 'team', text: 'OLDER-' + (100 + index), mentions: [],
+  id: 100 + index, from: '阿衡', at: YESTERDAY + 'T10:00:00+08:00', channel: 'team', text: 'OLDER-' + (100 + index), mentions: [],
 }));
 let olderCalls = 0;
 
