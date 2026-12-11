@@ -45,7 +45,8 @@ const guestOk = await post('/api/message', { from: '阿策', text: '外协正常
 check('guest 发 wb → 200', guestOk.status === 200, 'status=' + guestOk.status);
 
 const internal = await (await get('/api/state', { 'x-room-token': tokens.internal })).json();
-check('internal 能读 dsh+boss', internal.messages.some((m) => m.channel === 'dsh') && internal.messages.some((m) => m.channel === 'boss'), channelsOf(internal));
+check('internal 能读 dsh+boss+wb', ['dsh', 'boss', 'wb'].every((ch) => internal.messages.some((m) => m.channel === ch)), channelsOf(internal));
+check('internal 能读到外协 #4190 类消息', internal.messages.some((m) => m.channel === 'wb' && m.from === '阿策'), channelsOf(internal));
 const internalBoss = await post('/api/message', { from: '阿衡', text: '内部发 boss', channel: 'boss' }, { 'x-room-token': tokens.internal });
 check('internal 可发 boss', internalBoss.status === 200, 'status=' + internalBoss.status);
 
