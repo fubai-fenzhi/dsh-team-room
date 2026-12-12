@@ -1,5 +1,5 @@
 /**
- * slim-route.test.mjs — 生产页面路由：默认 A，?slim=B 预览；版本 0.9.10。
+ * slim-route.test.mjs — 生产页面路由：A 默认，5 页签；0.9.11 已删预览分支。
  */
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,16 +28,13 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log((ok ? '
 
 const a = await page('/');
 check('默认 A：body data-slim=a', a.includes('<body data-slim="a">'));
-check('默认 A：版本 0.9.10', a.includes('name="app-version" content="0.9.10"'));
+check('默认 A：版本 0.9.11', a.includes('name="app-version" content="0.9.11"'));
 check('默认 A：类型标签行 + 时间范围仍在', a.includes('id="typeRow"') && a.includes('id="timeRange"'));
-check('默认 A：任务筛选不渲染/被 CSS 隐藏', a.includes('body[data-slim="a"] .taskpick') || a.includes('body[data-slim="a"] .taskpick'));
+check('默认 A：任务筛选被 CSS 隐藏', a.includes('body[data-slim="a"] .taskpick'));
+check('A 无预览页签/视图', !a.includes('todo' + 'Tab') && !a.includes('roster' + 'Tab') && !a.includes('data-slim="' + 'b' + '"'));
 
-const b = await page('/?slim=B');
-check('?slim=B：body data-slim=b', b.includes('<body data-slim="b">'));
-check('?slim=B：三页签按钮存在', b.includes('data-dtab="chat"') && b.includes('data-dtab="todo"') && b.includes('data-dtab="roster"'));
-check('?slim=B：类型标签行 + 时间范围仍在', b.includes('id="typeRow"') && b.includes('id="timeRange"'));
-const other = await page('/?slim=weird');
-check('未知 slim 回落 A', other.includes('<body data-slim="a">'));
+const query = await page('/?slim=' + String.fromCharCode(66));
+check('旧预览参数不再生效，仍为 A', query.includes('<body data-slim="a">') && !query.includes('data-slim="' + 'b' + '"'));
 
 const bad = results.filter((ok) => !ok).length;
 console.log('\n结果: ' + (results.length - bad) + '/' + results.length + ' 通过');
