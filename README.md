@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.9.9** · 2026-12-12 · 修复 `/api/pending` 解析：有「还等你」段时只返回该段的 `###`，「已定」历史条目不进抽屉（旧格式无该段仍全兼容）；配合 `pending-close` 原子移段后回读 0 条
 - **0.9.8** · 2026-12-12 · 交代闭环（P-028 A）：tasks 新增 `due/verify/reopenCount/parentId`，状态 `open/in_progress/delivered/verified/reopened/blocked/done`；`/api/report` 接受新状态且旧调用不传 status 仍保持原行为；页面任务面板按新状态出标签/颜色/验收/打回按钮；helper `coordination/tools/task-new.mjs`（14 天同类 goal 去重）
 - **0.9.7** · 2026-12-12 · 0.9.6 补充：老板在 **boss 或全体 team** 的 `from=human` 新消息都自动当 @阿衡 唤醒（只阿衡，不需正文 @；wb 不触发）；`wake` 31/31 覆盖 boss/team 两通道
 - **0.9.6** · 2026-12-12 · 老板频道 `from=human` 的新消息自动当 @阿衡 唤醒（只唤醒阿衡，不唤醒其他人，正文无需写 @）；外协 wb 的 human/guest 消息不触发；`wake` 新增断言（boss human→阿衡、非阿衡不醒、wb 不触发）
