@@ -56,7 +56,7 @@ check('②越权 accept → 403', forbidden.error && /验收人|管理员/.test(
 
 // §7③ 旧 done 任务页面显示不变（不在映射表里 → 原样显示）
 await call('POST', '/api/report', { taskId: 11, from: '拾遗', status: 'started' });
-check('③旧 done 不在映射表（原样显示）', !('done' in STATUS_STYLE), JSON.stringify(STATUS_STYLE.done));
+check('③旧 done 映射为完成绿', STATUS_STYLE.done && STATUS_STYLE.done.label === '完成' && STATUS_STYLE.done.cls === 'tag-green', JSON.stringify(STATUS_STYLE.done));
 
 // §7④ taskCounts 与实际一致
 const st = await call('GET', '/api/state');
