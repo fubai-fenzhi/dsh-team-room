@@ -56,6 +56,21 @@ check('已读水位之后才算', forMeFor({ ...state, seen: { 拾遗: 2 } }, '�
 check('自己发的不算', !mine.includes(3));
 check('泛指 @ 不算', !mine.includes(4));
 
+// 0.9.6：老板频道 human 无 @ 也当 @阿衡；只阿衡，不叫别人；wb 不触发
+const bossHumanState = {
+  ...state,
+  messages: [{ id: 30, from: 'human', channel: 'boss', text: 'P-026 选 B', mentions: [], at: now }],
+  seen: { 阿衡: 0, 拾遗: 0 },
+};
+check('boss human 无 @ → 唤醒阿衡', forMeFor(bossHumanState, '阿衡').map((m) => m.id).join(',') === '30');
+check('boss human 无 @ → 不唤醒其他人', forMeFor(bossHumanState, '拾遗').length === 0);
+const wbGuestState = {
+  ...state,
+  messages: [{ id: 31, from: '阿策', channel: 'wb', text: '外协无 @', mentions: [], at: now }],
+  seen: { 阿衡: 0 },
+};
+check('外协 wb 无 @ 不触发', forMeFor(wbGuestState, '阿衡').length === 0);
+
 // 2) 可唤醒状态
 check('idle/inactive/空 可唤醒', ['idle', 'inactive', ''].every((s) => isWakeable({ status: s })));
 check('running 不叫', !isWakeable({ status: 'running' }));
