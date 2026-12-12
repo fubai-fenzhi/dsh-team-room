@@ -64,6 +64,13 @@ const bossHumanState = {
 };
 check('boss human 无 @ → 唤醒阿衡', forMeFor(bossHumanState, '阿衡').map((m) => m.id).join(',') === '30');
 check('boss human 无 @ → 不唤醒其他人', forMeFor(bossHumanState, '拾遗').length === 0);
+const teamHumanState = {
+  ...state,
+  messages: [{ id: 32, from: 'human', channel: 'team', text: '全体里说一句', mentions: [], at: now }],
+  seen: { 阿衡: 0, 拾遗: 0 },
+};
+check('team human 无 @ → 也只唤醒阿衡', forMeFor(teamHumanState, '阿衡').map((m) => m.id).join(',') === '32'
+  && forMeFor(teamHumanState, '拾遗').length === 0);
 const wbGuestState = {
   ...state,
   messages: [{ id: 31, from: '阿策', channel: 'wb', text: '外协无 @', mentions: [], at: now }],
