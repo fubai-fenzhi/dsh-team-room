@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.9.6** · 2026-12-12 · 老板频道 `from=human` 的新消息自动当 @阿衡 唤醒（只唤醒阿衡，不唤醒其他人，正文无需写 @）；外协 wb 的 human/guest 消息不触发；`wake` 新增 3 条断言（boss human→阿衡、非阿衡不醒、wb 不触发）
 - **0.9.5** · 2026-12-11 · 修复外协频道不可见：`TIER_READ.internal` 补 `wb`（internal 本来就能发 wb，读却不让）；guest 仍读不到 boss/dsh、仍可读 wb，admin 四频道不变；新增 auth 断言（internal 能读 wb / guest 隔离 / admin 全读）
 - **0.9.4** · 2026-12-09 · 去掉右上角手动刷新按钮（`#refreshBtn` + handler）；页面仍按 3s 自动增量刷新，不靠手动按钮；新增 `no-refresh-button` 测试
 - **0.9.3** · 2026-12-09 · 布局修复：`.center` / `section.view` 补 `min-height:0`，flex 子项不再被消息撑破，输入框固定在视口内、`#view` 正常滚动（730×772 / 1440×900 两档实测+DOW 断言）；新增 `layout-composer` 测试
