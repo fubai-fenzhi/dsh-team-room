@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.10.0** · 2026-12-13 · 瘦身 B 预览：3 页签（待办/名册/聊天）；待办三筛选（待拍板/进行中/已发布）、名册合并成员+归属、聊天默认只看决策/派单/事故/@我，其余折叠一行；任务板隐藏 done/verified/cancelled（仅展示映射）
 - **0.9.9** · 2026-12-12 · 修复 `/api/pending` 解析：有「还等你」段时只返回该段的 `###`，「已定」历史条目不进抽屉（旧格式无该段仍全兼容）；配合 `pending-close` 原子移段后回读 0 条
 - **0.9.8** · 2026-12-12 · 交代闭环（P-028 A）：tasks 新增 `due/verify/reopenCount/parentId`，状态 `open/in_progress/delivered/verified/reopened/blocked/done`；`/api/report` 接受新状态且旧调用不传 status 仍保持原行为；页面任务面板按新状态出标签/颜色/验收/打回按钮；helper `coordination/tools/task-new.mjs`（14 天同类 goal 去重）
 - **0.9.7** · 2026-12-12 · 0.9.6 补充：老板在 **boss 或全体 team** 的 `from=human` 新消息都自动当 @阿衡 唤醒（只阿衡，不需正文 @；wb 不触发）；`wake` 31/31 覆盖 boss/team 两通道
