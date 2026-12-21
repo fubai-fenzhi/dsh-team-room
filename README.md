@@ -2,6 +2,7 @@
 
 ## 最近更新
 
+- **0.10.0** · 2026-12-22 · 新增只读「定时任务」页签：DSH 自动化任务（实时读 `~/.dsh/storages/schedule.json`，默认显示 active/paused，ended 折叠）+ WorkBuddy 快照（`incoming/workbuddy/out/wb-schedules.json`，缺失显示「WB 未同步」）；展示 source / title / owner / rrule / next / last / 状态 + WB 上次同步；prompt/description 仅 internal/admin 可读（guest 403），页面点开才取；新增 `GET /api/schedules`；只读不写/不建/不停任务；点「打开 DSH 自动化任务页」切 DSH schedules 主面板
 - **0.9.11** · 2026-12-13 · 删除 B 预览分支（?slim=B、todo/roster 页签与视图、B CSS/测试、preview 临时目录）；A 保持默认：5 页签、类型标签+时间范围、任务筛选隐藏
 - **0.9.9** · 2026-12-12 · 修复 `/api/pending` 解析：有「还等你」段时只返回该段的 `###`，「已定」历史条目不进抽屉（旧格式无该段仍全兼容）；配合 `pending-close` 原子移段后回读 0 条
 - **0.9.8** · 2026-12-12 · 交代闭环（P-028 A）：tasks 新增 `due/verify/reopenCount/parentId`，状态 `open/in_progress/delivered/verified/reopened/blocked/done`；`/api/report` 接受新状态且旧调用不传 status 仍保持原行为；页面任务面板按新状态出标签/颜色/验收/打回按钮；helper `coordination/tools/task-new.mjs`（14 天同类 goal 去重）
@@ -47,7 +48,7 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 待拍板 / 成员 / �
 > DSH Web 端口每次重启会变，所以别写死 `<DSH端口>`；日常调用固定用 3099。
 
 接口两处一致：`/api/*`（3099）与 `/team-room/api/*`（DSH 端口）一一对应
-（state / roster / inbox / ownership / member / activity / message / seen / tasks / task / report / release / health）。
+（state / roster / inbox / ownership / member / activity / message / seen / tasks / task / report / release / schedules / health）。
 
 ## 安装与启用
 
@@ -65,6 +66,7 @@ DSH 团队协作室：**聊天 / 任务 / 发布请求 / 待拍板 / 成员 / �
 - **待验收**：交付后进入「已交付·待验收」，由验收人或管理员验收/退回。
 - **唤醒**：房间按固定间隔（默认 30 秒 tick）直读 state 计算 forMe，只唤醒已绑定 sessionId 且处于 idle/inactive/空状态的成员，running 不叫；同一条消息只叫一次，每分钟默认最多 6 次，结果写入 `wake.log`。
 - **发布请求**：提交 / 批准 / 拒绝请求的记录，见「发布请求」标签。
+- **定时任务（只读，0.10.0）**：DSH 自动化任务实时读 `~/.dsh/storages/schedule.json`（active/paused 默认，ended 折叠）；WorkBuddy 读快照 `incoming/workbuddy/out/wb-schedules.json`（阿枢导出，缺则「WB 未同步」）；prompt/description 仅 internal/admin 可读（guest 403），不写/不建/不停任何任务，与 room tasks 分开。
 
 ## 历史分页与搜索（0.3.0）
 
