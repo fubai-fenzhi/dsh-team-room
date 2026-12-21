@@ -28,7 +28,7 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log((ok ? '
 
 const a = await page('/');
 check('默认 A：body data-slim=a', a.includes('<body data-slim="a">'));
-check('默认 A：版本 0.9.11', a.includes('name="app-version" content="0.9.11"'));
+check('默认 A：版本 0.10.0', a.includes('name="app-version" content="0.10.0"'));
 check('默认 A：类型标签行 + 时间范围仍在', a.includes('id="typeRow"') && a.includes('id="timeRange"'));
 check('默认 A：任务筛选被 CSS 隐藏', a.includes('body[data-slim="a"] .taskpick'));
 check('A 无预览页签/视图', !a.includes('todo' + 'Tab') && !a.includes('roster' + 'Tab') && !a.includes('data-slim="' + 'b' + '"'));
