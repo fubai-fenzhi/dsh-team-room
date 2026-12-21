@@ -90,6 +90,7 @@ const page = await (await get('/')).text();
 check('页面有「定时任务」页签', page.includes('data-dtab="schedules"') && page.includes('定时任务'));
 check('页面有 WB 未同步兜底文案', page.includes('WB 未同步'));
 check('页面有打开 DSH 自动化任务页入口', page.includes('打开 DSH 自动化任务页') && page.includes('dsh-team-room:open-schedules'));
+check('页面有 3099 直开说明', page.includes('3099 直开无 DSH 自动化页') && page.includes('请在 DSH 内打开协作室后点链接'));
 check('页面不直接内嵌 prompt（点开才取）', !page.includes('PROMPT_ALPHA') && !page.includes('WB_DESC_ONE'));
 
 let script = '';
