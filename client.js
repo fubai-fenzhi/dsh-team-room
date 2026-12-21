@@ -66,7 +66,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'layout'],
       apply(ctx) {
         // 左侧主菜单项（插件 / 自动化任务 同一排）
         ctx.slots.inject('main', () => ctx.slots.register({
@@ -88,6 +88,16 @@ window.__ModuleLoader__.load({
           order: 53,
           label: '协作室',
         }, SettingsTab));
+
+        // 0.10.0：协作室「定时任务」页签里的「打开 DSH 自动化任务页」按钮 —
+        // 页面在 iframe 内，向宿主发消息，由这里切到 DSH 的 schedules 主面板。
+        const onMessage = (event) => {
+          if (event.origin !== window.location.origin) return;
+          if (!event.data || event.data.type !== 'dsh-team-room:open-schedules') return;
+          try { ctx.layout.selectPanel('schedules'); } catch (error) { console.warn('[team-room] open schedules failed:', error); }
+        };
+        window.addEventListener('message', onMessage);
+        ctx.effect(() => () => window.removeEventListener('message', onMessage));
       },
     };
   },
